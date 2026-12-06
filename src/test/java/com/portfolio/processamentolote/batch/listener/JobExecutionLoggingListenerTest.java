@@ -58,6 +58,30 @@ class JobExecutionLoggingListenerTest {
         listener.afterJob(execution);
     }
 
+    @Test
+    void deveRetornarZeroQuandoStartTimeAusente() {
+        JobExecution execution = criarJobExecution();
+
+        assertThat(listener.calcularDuracaoMs(execution)).isZero();
+    }
+
+    @Test
+    void deveMontarResumoVazioQuandoNaoHaSteps() {
+        assertThat(listener.montarResumo(criarJobExecution())).isEqualTo("steps=0");
+    }
+
+    @Test
+    void deveRegistrarFalhaSemLancarExcecao() {
+        JobExecution execution = criarJobExecution();
+        execution.setStartTime(LocalDateTime.now().minusSeconds(1));
+        execution.setEndTime(LocalDateTime.now());
+        execution.setStatus(BatchStatus.FAILED);
+        execution.setExitStatus(ExitStatus.FAILED);
+        execution.addFailureException(new IllegalStateException("step falhou"));
+
+        listener.afterJob(execution);
+    }
+
     private JobExecution criarJobExecution() {
         JobInstance instance = new JobInstance(1L, "importarClientesJob");
         JobExecution execution = new JobExecution(instance, 42L, new JobParameters());

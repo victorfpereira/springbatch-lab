@@ -37,4 +37,27 @@ class BatchJobControllerTest {
                 .andExpect(jsonPath("$.jobName").value("importarClientesJob"))
                 .andExpect(jsonPath("$.inputFile").value("classpath:data/clientes-demo.csv"));
     }
+
+    @Test
+    void deveUsarArquivoPadraoQuandoInputFileNaoInformado() throws Exception {
+        when(jobTriggerService.dispararImportacao(eq("classpath:data/clientes.csv")))
+                .thenReturn(new JobTriggerResult(11L, BatchStatus.STARTING, "importarClientesJob", "classpath:data/clientes.csv"));
+
+        mockMvc.perform(post("/api/jobs/importar-clientes")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.inputFile").value("classpath:data/clientes.csv"));
+    }
+
+    @Test
+    void deveRetornarErroInternoQuandoDisparoFalha() throws Exception {
+        when(jobTriggerService.dispararImportacao(eq("classpath:data/clientes.csv")))
+                .thenThrow(new IllegalStateException("launcher indisponível"));
+
+        mockMvc.perform(post("/api/jobs/importar-clientes")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Falha ao disparar job"))
+                .andExpect(jsonPath("$.details").value("launcher indisponível"));
+    }
 }
